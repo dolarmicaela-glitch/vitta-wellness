@@ -7,7 +7,6 @@ const AMOUNT = 14900;
 const CURRENCY = 'ARS';
 const PDF_SIZE = 46773;
 const PDF_SHA = 'd581a48dcea7696a6cac41f5df2311e9f19b353f569bd790143a65a430a182eb';
-const UPLOAD_HASH = 'a469e431dda97b605d7f7d081baa608411d58a3793ef7efdf6da9a4843ab5238';
 const KEY = 'detox/' + PDF_SHA + '.pdf';
 const DAY = 86400000;
 const PREFIX = '/.netlify/functions/mp-detox';
@@ -73,20 +72,6 @@ export function createHandler({env,fetchImpl,now=()=>Date.now(),uuid=randomUUID,
       const op=url.searchParams.get('op');
       const config=settings(env);
       const key=keyFor(config.signingKey);
-      if(op==='setup'){
-        if(request.method!=='POST') fail(405,'Método no permitido.');
-        sameSite(request,config);
-        const secret=request.headers.get('authorization')||'';
-        if(!/^Bearer [0-9a-f]{64}$/.test(secret)||!timingSafeEqual(Buffer.from(digest(secret.slice(7)),'hex'),Buffer.from(UPLOAD_HASH,'hex'))) fail(403,'Carga no autorizada.');
-        const store=await getStore();
-        if(await file(store)) return json({status:'already_stored',bytes:PDF_SIZE,sha256:PDF_SHA});
-        if(Number(request.headers.get('content-length')||0)>PDF_SIZE) fail(413,'Archivo incorrecto.');
-        const bytes=await request.arrayBuffer();
-        if(!pdfValid(bytes)) fail(400,'El archivo no es la versión aprobada.');
-        await store.set(KEY,bytes,{metadata:{sha256:PDF_SHA,product:PRODUCT}});
-        if(!await file(store)) fail(503,'No se pudo verificar el archivo.');
-        return json({status:'stored',bytes:PDF_SIZE,sha256:PDF_SHA});
-      }
       if(op==='checkout'){
         if(request.method!=='POST') fail(405,'Método no permitido.');
         sameSite(request,config);
